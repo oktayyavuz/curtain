@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Curtain
+GenericName=Video Player
+GenericName[tr]=Video Oynatıcı
+Comment=Play videos and pick up where you left off
+Comment[tr]=Videoları oynat, kaldığın yerden devam et
+Exec=curtain %U
+TryExec=curtain
+Icon=io.github.oktayyavuz.curtain
+Terminal=false
+StartupNotify=true
+StartupWMClass=io.github.oktayyavuz.curtain
+Categories=AudioVideo;Video;Player;
+Keywords=video;film;dizi;oynatıcı;altyazı;movie;player;
+MimeType=video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/vnd.avi;video/quicktime;video/mpeg;video/ogg;video/x-ogm+ogg;video/x-theora+ogg;video/x-flv;video/x-ms-wmv;video/x-ms-asf;application/vnd.ms-asf;video/mp2t;video/3gpp;video/3gpp2;video/x-m4v;video/dv;video/vnd.rn-realvideo;application/vnd.rn-realmedia;video/vnd.mpegurl;application/x-matroska;inode/directory;x-scheme-handler/rtsp;x-scheme-handler/rtmp;
+Actions=yeni;
+
+[Desktop Action yeni]
+Name=New Window
+Name[tr]=Yeni Pencere
+Exec=curtain --yeni

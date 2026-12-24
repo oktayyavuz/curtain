@@ -1,0 +1,37 @@
+# Maintainer: Oktay Yavuz
+pkgname=curtain
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Video oynatıcı: kaldığın yerden devam, Türkçe altyazı, donanımla çözme"
+arch=('x86_64' 'aarch64')
+url="https://github.com/oktayyavuz/curtain"
+license=('GPL-3.0-or-later')
+depends=('mpv' 'fontconfig' 'libglvnd' 'libxkbcommon' 'wayland' 'hicolor-icon-theme')
+makedepends=('cargo')
+optdepends=('xdg-desktop-portal: dosya seçici'
+            'kdialog: portal yoksa dosya seçici'
+            'yt-dlp: video sitelerinin adreslerini açma'
+            'ffmpeg: videodan kesit kaydetme')
+options=('!lto' '!debug')
+source=()
+
+# Üst klasördeki kaynaktan derler: cd paket && makepkg -si
+# (makepkg kendi src/ klasörünü buraya açar; bu yüzden proje kökünde durmaz)
+build() {
+  cd "$startdir/.."
+  CARGO_TARGET_DIR="$srcdir/target" cargo build --release --locked
+}
+
+check() {
+  cd "$startdir/.."
+  CARGO_TARGET_DIR="$srcdir/target" cargo test --release --locked
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 "$srcdir/target/release/curtain" "$pkgdir/usr/bin/curtain"
+  install -Dm644 paket/io.github.oktayyavuz.curtain.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 paket/curtain.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.oktayyavuz.curtain.svg"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+  install -Dm644 yazi/OFL-*.txt -t "$pkgdir/usr/share/licenses/$pkgname"
+}
