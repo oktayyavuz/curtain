@@ -1,0 +1,5 @@
+target/
+paket/src/
+paket/pkg/
+*.pkg.tar.*
+hazir/

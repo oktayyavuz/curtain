@@ -1,0 +1,159 @@
+// Videonun kendi karesi: önde duran büyük kare ve küçük kartlar.
+import { Tema } from "tema.slint";
+import { Veri, SonKart } from "veri.slint";
+import { Dugme, Simge, Odak } from "ortak.slint";
+
+export component Kart inherits Rectangle {
+    in property <SonKart> v;
+    /// Klasörde önde duran bölüm, klavyeyle gezilen bölüm
+    in property <bool> one-cikan;
+    in property <bool> secili;
+    in property <image> dugme-simge: @image-url("simge/kapat.svg");
+    in property <string> dugme-ad: "Listeden kaldır";
+    in property <length> en;
+    callback ac();
+    callback sil();
+    property <bool> uzerinde: dokun.has-hover || sil-dugmesi.uzerinde;
+    width: root.en;
+    accessible-role: button;
+    accessible-label: root.v.ad;
+    accessible-action-default => { root.ac(); }
+    cerceve := Rectangle {
+        y: 0;
+        width: root.en;
+        height: root.en * 9 / 16;
+        border-radius: Tema.kose;
+        background: Tema.yuzey-ust;
+        clip: true;
+        if root.v.gorsel.width > 0: Image { width: 100%; height: 100%; source: root.v.gorsel; image-fit: cover; }
+        if root.v.gorsel.width == 0: Image { width: 28px; height: 28px; source: @image-url("simge/dosya.svg"); colorize: Tema.yazi-soluk; }
+        // izlenen geri çekilir, üstüne gelince canlanır
+        Rectangle {
+            background: root.v.bitti && !root.uzerinde ? #00000080 : #00000000;
+            animate background { duration: Tema.kisa; }
+        }
+        if root.v.oran > 0 && !root.v.bitti: Rectangle {
+            y: parent.height - self.height;
+            height: 4px;
+            background: #000000a0;
+            Rectangle { x: 0; width: parent.width * root.v.oran; background: Tema.vurgu; }
+        }
+        if root.uzerinde || odak.has-focus: Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: Tema.vurgu;
+            Image { x: 11px; source: @image-url("simge/oynat.svg"); width: 20px; height: 20px; colorize: Tema.vurgu-yazi; }
+        }
+    }
+    Text {
+        y: cerceve.height + 8px;
+        width: parent.width;
+        text: root.v.ad;
+        color: root.one-cikan ? Tema.vurgu : Tema.yazi;
+        font-size: 14px;
+        font-weight: 600;
+        overflow: elide;
+    }
+    if root.v.bitti: Image { x: 0; y: cerceve.height + 29px; width: 16px; height: 16px; source: @image-url("simge/tik.svg"); colorize: Tema.yazi-soluk; }
+    Text {
+        x: root.v.bitti ? 20px : 0px;
+        y: cerceve.height + 28px;
+        width: parent.width - self.x;
+        text: root.v.alt;
+        color: Tema.yazi-soluk;
+        font-size: 13px;
+        overflow: elide;
+    }
+    odak := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.ac(); return accept; }
+            if (e.text == Key.Delete) { root.sil(); return accept; }
+            reject
+        }
+    }
+    dokun := TouchArea { mouse-cursor: pointer; clicked => { root.ac(); } }
+    sil-dugmesi := Simge {
+        x: parent.width - self.width - 6px;
+        y: 6px;
+        boyut: 32px;
+        simge-boyut: 18px;
+        visible: dokun.has-hover || self.uzerinde;
+        zemin: Tema.yuzey;
+        simge: root.dugme-simge;
+        ad: root.dugme-ad;
+        ipucu-altta: true;
+        ipucu-yasla: 2;
+        tiklandi => { root.sil(); }
+    }
+    Odak { x: 0; y: 0; width: cerceve.width; height: cerceve.height; acik: odak.has-focus || root.secili; }
+}
+
+/// Önde duran videonun yazısı ve düğmeleri
+component AfisYazisi inherits VerticalLayout {
+    in property <bool> basik;
+    spacing: 0px;
+    alignment: end;
+    Text { text: Veri.afis.etiket; color: Tema.yazi-soluk; font-size: 14px; font-weight: 550; }
+    Rectangle { height: 4px; }
+    Text {
+        text: Veri.afis.ad;
+        color: Tema.yazi;
+        font-size: root.basik ? 24px : Veri.afis.ad.character-count > 40 ? 26px : 34px;
+        font-weight: 700;
+        letter-spacing: -0.4px;
+        wrap: root.basik ? no-wrap : word-wrap;
+        max-height: root.basik ? 32px : 88px;
+        overflow: elide;
+    }
+    Rectangle { height: root.basik ? 10px : 16px; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        Dugme { ana: true; yazi: Veri.afis.dugme; simge: @image-url("simge/oynat.svg"); tiklandi => { Veri.afis-oynat(false); } }
+        if Veri.afis.yarim: Dugme { yazi: "Baştan"; tiklandi => { Veri.afis-oynat(true); } }
+        Rectangle { width: 6px; }
+        Text { text: Veri.afis.alt; color: Tema.yazi; font-size: 14px; vertical-alignment: center; }
+    }
+}
+
+/// Büyük kare: pencerenin kenarından kenarına. Yazı, zeminin karenin içine giren basamağında durur;
+/// alttaki çizgi videonun ne kadarının izlendiğidir.
+export component BuyukKare inherits Rectangle {
+    in property <length> kenar;
+    in property <bool> basik;
+    clip: true;
+    background: Tema.yuzey;
+    resim := Image {
+        property <image> yeni: Veri.afis.gorsel;
+        width: 100%;
+        height: 100%;
+        source: Veri.afis.gorsel;
+        image-fit: cover;
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { Veri.afis-oynat(false); } }
+    basamak := Rectangle {
+        x: 0;
+        y: parent.height - self.height;
+        width: min(root.width - 40px, max(340px, yazi.preferred-width + root.kenar + 28px));
+        height: yazi.preferred-height + (root.basik ? 28px : 40px);
+        border-top-right-radius: Tema.kose + 4px;
+        background: Tema.zemin;
+        animate background { duration: Tema.orta; }
+        TouchArea { }
+        yazi := AfisYazisi {
+            x: root.kenar;
+            y: root.basik ? 14px : 20px;
+            width: basamak.width - root.kenar - 28px;
+            height: self.preferred-height;
+            basik: root.basik;
+        }
+    }
+    if Veri.afis.yarim: Rectangle {
+        y: parent.height - 4px;
+        height: 4px;
+        background: Tema.yuzey-secili;
+        Rectangle { x: 0; width: parent.width * Veri.afis.oran; background: Tema.vurgu; }
+    }
+}

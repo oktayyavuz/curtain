@@ -1,0 +1,247 @@
+// Videonun üstündeki kontroller: başlık, süre çubuğu, düğmeler.
+import { Tema } from "tema.slint";
+import { Veri, Panel } from "veri.slint";
+import { Simge, Odak } from "ortak.slint";
+
+component SureCubugu inherits Rectangle {
+    height: 32px;
+    property <float> isaret: clamp(dokun.mouse-x / root.width, 0, 1);
+    property <bool> gez: (dokun.has-hover || dokun.pressed) && Veri.sure-var;
+    property <length> kalin: root.gez || odak.has-focus ? 8px : 4px;
+    animate kalin { duration: Tema.kisa; }
+    accessible-role: slider;
+    accessible-label: "Konum";
+    accessible-value: Veri.konum-metni;
+
+    yol := Rectangle {
+        height: root.kalin;
+        border-radius: self.height / 2;
+        background: #ffffff38;
+        clip: true;
+        Rectangle { x: 0; width: parent.width * Veri.tampon; background: #ffffff48; }
+        Rectangle { x: 0; width: parent.width * Veri.oran; background: Tema.vurgu; }
+        if Veri.ab-a >= 0 && Veri.ab-b > Veri.ab-a: Rectangle {
+            x: parent.width * Veri.ab-a;
+            width: parent.width * (Veri.ab-b - Veri.ab-a);
+            y: parent.height - 3px;
+            height: 3px;
+            background: Tema.yazi;
+        }
+        // bölüm araları
+        for b in Veri.bolumler: Rectangle {
+            visible: b.oran > 0.001;
+            x: parent.width * b.oran - 1.5px;
+            width: 3px;
+            background: Tema.zemin;
+        }
+    }
+    for n in [Veri.ab-a, Veri.ab-b]: Rectangle {
+        visible: n >= 0;
+        x: root.width * n - 2px;
+        width: 4px;
+        height: 18px;
+        border-radius: 2px;
+        background: Tema.yazi;
+    }
+    Rectangle {
+        x: root.width * Veri.oran - self.width / 2;
+        width: root.gez || odak.has-focus ? 14px : 0px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Tema.vurgu;
+        visible: Veri.sure-var;
+        animate width { duration: Tema.kisa; }
+    }
+    odak := FocusScope {
+        enabled: Veri.kontroller;
+        focus-on-click: false;
+    }
+    dokun := TouchArea {
+        enabled: Veri.sure-var;
+        mouse-cursor: pointer;
+        moved => { Veri.sar(root.isaret, false); }
+        pointer-event(e) => {
+            Veri.kipirdadi();
+            if (e.kind == PointerEventKind.move) { Veri.onizle(root.isaret); }
+            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) { Veri.sar(root.isaret, true); }
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { Veri.sar(root.isaret, false); }
+        }
+        scroll-event(e) => { Veri.teker(e.delta-y / 1px); accept }
+    }
+    Odak { acik: odak.has-focus; kose: 8px; }
+    if root.gez: Rectangle {
+        property <length> en: Veri.onizleme-var ? 208px : max(zaman.preferred-width, bolum.preferred-width) + 28px;
+        // dik videonun önizlemesi de ekrana sığsın
+        property <length> resim-h: Veri.onizleme-var ? min(150px, 200px * Veri.onizleme.height / max(1, Veri.onizleme.width)) : 0px;
+        x: clamp(dokun.mouse-x - self.width / 2, -40px, root.width + 40px - self.width);
+        y: -self.height - 16px;
+        width: self.en;
+        height: self.resim-h + (Veri.onizleme-bolumu != "" ? 56px : 36px);
+        border-radius: Tema.kose + 2px;
+        background: Tema.zemin;
+        if Veri.onizleme-var: Rectangle {
+            x: 4px; y: 4px; width: 200px; height: parent.resim-h; border-radius: Tema.kose - 1px; clip: true;
+            Image { width: 100%; height: 100%; source: Veri.onizleme; image-fit: contain; }
+        }
+        zaman := Text { y: parent.resim-h + 9px; text: Veri.onizleme-zamani; color: Tema.yazi; font-size: 14px; font-weight: 650; }
+        bolum := Text {
+            y: parent.resim-h + 30px; width: min(self.preferred-width, parent.width - 16px);
+            text: Veri.onizleme-bolumu; color: Tema.yazi-soluk; font-size: 13px; overflow: elide;
+        }
+    }
+}
+
+component SesCubugu inherits Rectangle {
+    width: 84px;
+    height: 36px;
+    accessible-role: slider;
+    accessible-label: "Ses";
+    accessible-value: round(Veri.ses);
+    property <float> oran: Veri.sessiz ? 0 : Veri.ses / 150;
+    Rectangle {
+        height: 4px;
+        border-radius: 2px;
+        background: #ffffff38;
+        clip: true;
+        Rectangle { x: 0; width: parent.width * root.oran; background: Veri.ses > 100 ? Tema.vurgu : Tema.yazi; }
+        // %100 işareti
+        Rectangle { x: parent.width * 2 / 3 - 1px; width: 2px; background: Tema.zemin; }
+    }
+    Rectangle {
+        x: (parent.width - self.width) * root.oran;
+        width: 12px; height: 12px; border-radius: 6px; background: Tema.yazi;
+    }
+    dokun := TouchArea {
+        mouse-cursor: pointer;
+        moved => { Veri.ses-ayarla(clamp(self.mouse-x / self.width, 0, 1) * 150); }
+        pointer-event(e) => {
+            Veri.kipirdadi();
+            if (e.kind == PointerEventKind.down) { Veri.ses-ayarla(clamp(self.mouse-x / self.width, 0, 1) * 150); }
+        }
+        scroll-event(e) => { Veri.teker(e.delta-y / 1px); accept }
+    }
+}
+
+export component Kontroller inherits Rectangle {
+    in property <bool> acik;
+    property <bool> genis: root.width >= 940px;
+    property <bool> orta: root.width >= 760px;
+    property <length> kayma: root.acik ? 0px : 8px;
+    animate kayma { duration: Tema.orta; easing: ease-out; }
+    opacity: root.acik ? 1 : 0;
+    animate opacity { duration: root.acik ? Tema.kisa : Tema.orta; }
+    visible: self.opacity > 0.01;
+
+    // ── Üst: geri, ad ──
+    Rectangle {
+        x: 12px;
+        y: 12px - root.kayma;
+        height: 40px;
+        width: min(root.width - 24px, 40px + baslik.preferred-width + (Veri.alt-baslik == "" ? 0px : alt.preferred-width + 12px) + 16px);
+        border-radius: Tema.kose + 2px;
+        background: Tema.zemin;
+        TouchArea {
+            pointer-event(e) => { Veri.kipirdadi(); }
+            changed has-hover => { Veri.uzerinde(self.has-hover); }
+            Simge { x: 2px; ipucu-altta: true; ipucu-yasla: 1; ad: Veri.klasor-acik ? "Bölümler" : "Ana ekran"; simge: @image-url("simge/geri.svg"); tiklandi => { Veri.yap("kapat"); } }
+            baslik := Text {
+                x: 40px;
+                height: 100%;
+                width: parent.width - 56px - (Veri.alt-baslik == "" ? 0px : alt.preferred-width + 12px);
+                text: Veri.baslik;
+                color: Tema.yazi;
+                font-size: 14px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            alt := Text { x: parent.width - self.preferred-width - 16px; height: 100%; text: Veri.alt-baslik; color: Tema.yazi-soluk; font-size: 13px; vertical-alignment: center; }
+        }
+    }
+
+    // ── Alt: tek sıra ──
+    Rectangle {
+        x: 12px;
+        y: root.height - self.height - 12px + root.kayma;
+        width: root.width - 24px;
+        height: 48px;
+        border-radius: Tema.kose + 2px;
+        background: Tema.zemin;
+        TouchArea {
+            pointer-event(e) => { Veri.kipirdadi(); }
+            changed has-hover => { Veri.uzerinde(self.has-hover); }
+            scroll-event(e) => { Veri.teker(e.delta-y / 1px); accept }
+            HorizontalLayout {
+                padding: 6px;
+                spacing: 2px;
+                if Veri.liste-var: Simge { etkin: Veri.onceki-var; ad: "Önceki"; ipucu-yasla: 1; simge: @image-url("simge/onceki.svg"); tiklandi => { Veri.yap("onceki"); } }
+                Simge {
+                    simge-boyut: 24px;
+                    ipucu-yasla: Veri.liste-var ? 0 : 1;
+                    ad: Veri.sonda ? "Baştan oynat" : Veri.duraklatildi ? "Oynat" : "Duraklat";
+                    simge: Veri.sonda ? @image-url("simge/bastan.svg") : Veri.duraklatildi ? @image-url("simge/oynat.svg") : @image-url("simge/duraklat.svg");
+                    tiklandi => { Veri.yap("duraklat"); }
+                }
+                if Veri.liste-var: Simge { etkin: Veri.sonraki-var; ad: "Sonraki"; simge: @image-url("simge/sonraki.svg"); tiklandi => { Veri.yap("sonraki"); } }
+                Rectangle { width: 6px; }
+                Text { min-width: 40px; text: Veri.konum-metni; color: Tema.yazi; font-size: 13px; font-weight: 600; vertical-alignment: center; }
+                Rectangle { width: 6px; }
+                VerticalLayout { alignment: center; horizontal-stretch: 1; SureCubugu { } }
+                Rectangle { width: 6px; }
+                Rectangle {
+                    width: max(40px, sure.preferred-width);
+                    sure := Text { width: 100%; height: 100%; horizontal-alignment: right; text: Veri.sure-metni; color: Tema.yazi-soluk; font-size: 13px; font-weight: 600; vertical-alignment: center; }
+                    TouchArea { mouse-cursor: pointer; clicked => { Veri.ayar("kalan"); } }
+                }
+                Rectangle { width: 8px; }
+                Simge {
+                    ad: Veri.sessiz ? "Sesi aç" : "Sessiz";
+                    simge: Veri.sessiz || Veri.ses < 1 ? @image-url("simge/sessiz.svg") : Veri.ses < 50 ? @image-url("simge/ses-az.svg") : @image-url("simge/ses.svg");
+                    tiklandi => { Veri.yap("sessiz"); }
+                }
+                if root.orta: SesCubugu { }
+                if root.orta: Rectangle { width: 6px; }
+                if Veri.kesit-var: Simge { ad: "Aralığı kaydet"; simge: @image-url("simge/makas.svg"); tiklandi => { Veri.yap("kesit"); } }
+                if root.genis || Veri.hiz != 1: hiz := Rectangle {
+                    width: max(40px, hiz-yazi.preferred-width + 12px);
+                    border-radius: Tema.kose;
+                    background: hiz-d.has-hover ? Tema.yuzey-ust : transparent;
+                    accessible-role: button;
+                    accessible-label: "Hız";
+                    hiz-yazi := Text { text: Veri.hiz-metni; color: Veri.hiz == 1 ? Tema.yazi : Tema.vurgu; font-size: 13px; font-weight: 650; }
+                    hiz-d := TouchArea { mouse-cursor: pointer; clicked => { Veri.yap("hiz-sonraki"); } }
+                }
+                Simge {
+                    ad: Veri.dongu == 0 ? "Tekrar kapalı" : Veri.dongu == 1 ? "Bu videoyu tekrarla" : "Klasörü tekrarla";
+                    secili: Veri.dongu != 0;
+                    simge: Veri.dongu == 1 ? @image-url("simge/tekrar-bir.svg") : @image-url("simge/tekrar.svg");
+                    tiklandi => { Veri.yap("dongu"); }
+                }
+                Simge { ad: "Altyazı ve ses"; secili: Veri.panel == Panel.altyazi; simge: @image-url("simge/altyazi.svg"); tiklandi => { Veri.yap("altyazi"); } }
+                if Veri.liste-var: Simge { ad: "Klasördekiler"; secili: Veri.panel == Panel.liste; simge: @image-url("simge/liste.svg"); tiklandi => { Veri.yap("liste"); } }
+                Simge { ad: "Ayarlar"; secili: Veri.panel == Panel.ayar; simge: @image-url("simge/ayar.svg"); tiklandi => { Veri.yap("ayarlar"); } }
+                if Veri.ustte-var && root.genis: Simge { ad: "Küçük pencere"; simge: @image-url("simge/kucuk.svg"); tiklandi => { Veri.yap("mini"); } }
+                Simge { ad: Veri.tam-ekran ? "Tam ekrandan çık" : "Tam ekran"; ipucu-yasla: 2; simge: Veri.tam-ekran ? @image-url("simge/tam-cik.svg") : @image-url("simge/tam.svg"); tiklandi => { Veri.yap("tam-ekran"); } }
+            }
+        }
+    }
+}
+
+/// Küçük pencerenin kontrolleri: ortada oynat, köşelerde büyüt ve kapat, altta ince çubuk
+export component MiniKontroller inherits Rectangle {
+    in property <bool> acik;
+    visible: root.acik;
+    Simge { x: 8px; y: 8px; zemin: Tema.zemin; simge: @image-url("simge/buyut.svg"); tiklandi => { Veri.yap("mini"); } }
+    Simge { x: parent.width - self.width - 8px; y: 8px; zemin: Tema.zemin; simge: @image-url("simge/kapat.svg"); tiklandi => { Veri.yap("cik"); } }
+    Simge {
+        boyut: 48px; simge-boyut: 26px; zemin: Tema.zemin; border-radius: 24px;
+        simge: Veri.sonda ? @image-url("simge/bastan.svg") : Veri.duraklatildi ? @image-url("simge/oynat.svg") : @image-url("simge/duraklat.svg");
+        tiklandi => { Veri.yap("duraklat"); }
+    }
+    Rectangle {
+        y: parent.height - self.height;
+        height: 4px;
+        background: #000000a0;
+        Rectangle { x: 0; width: parent.width * Veri.oran; background: Tema.vurgu; }
+    }
+}

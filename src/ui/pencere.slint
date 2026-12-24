@@ -1,0 +1,171 @@
+import { Tema } from "tema.slint";
+import { Veri, Panel, Kutu, SonKart, Afis, ListeOge, Iz, Nokta, Satir } from "veri.slint";
+import { Ana } from "ana.slint";
+import { Klasor } from "klasor.slint";
+import { Kontroller, MiniKontroller } from "kontrol.slint";
+import { YanPanel, OrtaKutu } from "panel.slint";
+import { Dugme } from "ortak.slint";
+
+export { Tema, Veri, Panel, Kutu, SonKart, Afis, ListeOge, Iz, Nokta, Satir }
+
+export component Pencere inherits Window {
+    title: Veri.izliyor && Veri.baslik != "" ? Veri.baslik + " · Curtain" : "Curtain";
+    icon: @image-url("../../paket/curtain.svg");
+    preferred-width: 1120px;
+    preferred-height: 680px;
+    min-width: Veri.mini ? 240px : 640px;
+    min-height: Veri.mini ? 135px : 400px;
+    default-font-family: "Onest";
+    default-font-size: 15px;
+    background: black;
+
+    out property <length> panel-en: Veri.panel != Panel.yok && !Veri.mini ? min(340px, root.width - 60px) : 0px;
+    property <bool> kontrol-acik: Veri.kontroller || Veri.panel != Panel.yok;
+
+    ana-odak := FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            return Veri.tus(e.text, e.modifiers.control, e.modifiers.shift, e.modifiers.alt) ? accept : reject;
+        }
+    }
+    property <int> odak-sayaci: Veri.odak-sayaci;
+    changed odak-sayaci => { ana-odak.focus(); }
+
+    if Veri.izliyor: Rectangle {
+        if Veri.yazilim-kare.width > 0: Image { x: 0; width: parent.width - root.panel-en; height: 100%; source: Veri.yazilim-kare; image-fit: contain; }
+        if Veri.goruntu-yok: Rectangle {
+            background: Tema.zemin;
+            VerticalLayout {
+                alignment: center;
+                spacing: 14px;
+                HorizontalLayout { alignment: center; Image { source: @image-url("simge/ses.svg"); width: 48px; height: 48px; colorize: Tema.yazi-soluk; } }
+                Text { text: "Bu dosyada yalnız ses var"; horizontal-alignment: center; color: Tema.yazi; font-size: 16px; font-weight: 550; }
+            }
+        }
+        // videonun kendisi: tıkla duraklat, çift tıkla tam ekran, sürükle taşı, tekerlekle ses
+        yuzey := TouchArea {
+            property <length> bas-x;
+            property <length> bas-y;
+            property <bool> basili;
+            mouse-cursor: Veri.kontroller ? MouseCursor.default : MouseCursor.none;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.move) {
+                    Veri.kipirdadi();
+                    if (self.basili && (abs(self.mouse-x - self.bas-x) > 8px || abs(self.mouse-y - self.bas-y) > 8px)) {
+                        self.basili = false;
+                        Veri.surukle();
+                    }
+                } else if (e.kind == PointerEventKind.down) {
+                    Veri.odak-sayaci += 1;
+                    if (e.button == PointerEventButton.left) {
+                        self.basili = true;
+                        self.bas-x = self.mouse-x;
+                        self.bas-y = self.mouse-y;
+                    } else if (e.button == PointerEventButton.right) {
+                        Veri.yap("ayarlar");
+                    } else if (e.button == PointerEventButton.back) {
+                        Veri.yap("onceki");
+                    } else if (e.button == PointerEventButton.forward) {
+                        Veri.yap("sonraki");
+                    }
+                } else if (e.kind == PointerEventKind.up) {
+                    if (self.basili && e.button == PointerEventButton.left) { Veri.tiklandi(); }
+                    self.basili = false;
+                }
+            }
+            double-clicked => { Veri.cift-tiklandi(); }
+            scroll-event(e) => { Veri.teker(e.delta-y / 1px); accept }
+        }
+        // ilk kare gelene kadar siyah; kare gelince yumuşakça açılır
+        Rectangle {
+            background: black;
+            opacity: Veri.ortu ? 1 : 0;
+            animate opacity { duration: Veri.ortu ? 0ms : Tema.orta; }
+            visible: self.opacity > 0.01;
+        }
+        if !Veri.mini: Kontroller { x: 0; width: parent.width - root.panel-en; acik: root.kontrol-acik; }
+        if Veri.mini: MiniKontroller { acik: Veri.kontroller; }
+    }
+    if !Veri.izliyor && !Veri.klasor-acik: Ana { }
+    if !Veri.izliyor && Veri.klasor-acik: Klasor { }
+
+    // ── Bildirimler ──
+    if (Veri.bekliyor || Veri.hazirlaniyor) && Veri.izliyor: Rectangle {
+        width: 112px; height: 36px; border-radius: Tema.kose; background: Tema.zemin;
+        Text { text: "Yükleniyor"; color: Tema.yazi; font-size: 14px; font-weight: 550; }
+    }
+    osd := Rectangle {
+        x: (parent.width - root.panel-en - self.width) / 2;
+        y: Veri.mini ? 10px : 64px;
+        width: min(parent.width - root.panel-en - 24px, osd-yazi.preferred-width + 28px);
+        height: 34px;
+        border-radius: Tema.kose;
+        background: Tema.zemin;
+        opacity: Veri.osd-acik ? 1 : 0;
+        animate opacity { duration: Tema.kisa; }
+        visible: self.opacity > 0.01;
+        osd-yazi := Text { width: parent.width - 20px; horizontal-alignment: center; text: Veri.osd; color: Tema.yazi; font-size: 14px; font-weight: 600; overflow: elide; }
+    }
+    if Veri.izliyor && !Veri.mini: Rectangle {
+        x: 12px;
+        y: parent.height - self.height - (root.kontrol-acik ? 70px : 12px);
+        animate y { duration: Tema.kisa; easing: ease-out; }
+        width: devam-ic.preferred-width;
+        height: 42px;
+        border-radius: Tema.kose + 2px;
+        background: Tema.zemin;
+        opacity: Veri.devam-acik ? 1 : 0;
+        animate opacity { duration: Tema.kisa; }
+        visible: self.opacity > 0.01;
+        TouchArea { }
+        devam-ic := HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 4px;
+            spacing: 12px;
+            Text { text: Veri.devam; color: Tema.yazi; font-size: 14px; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Dugme { dar: true; yazi: "Baştan başlat"; tiklandi => { Veri.yap("bastan"); } } }
+        }
+    }
+
+    // kesit hazırlanırken: ne kadarı bitti, vazgeç
+    if Veri.kesiliyor && !Veri.mini: Rectangle {
+        x: parent.width - self.width - root.panel-en - 12px;
+        y: parent.height - self.height - (root.kontrol-acik && Veri.izliyor ? 70px : 12px);
+        animate y { duration: Tema.kisa; easing: ease-out; }
+        width: 310px;
+        height: 46px;
+        border-radius: Tema.kose + 2px;
+        background: Tema.yuzey;
+        clip: true;
+        TouchArea { }
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 8px;
+            spacing: 10px;
+            VerticalLayout { alignment: center; Image { source: @image-url("simge/makas.svg"); width: 18px; height: 18px; colorize: Tema.yazi; } }
+            Text { horizontal-stretch: 1; text: "Kesit hazırlanıyor, %" + round(Veri.kesit-oran * 100); color: Tema.yazi; font-size: 14px; font-weight: 550; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Dugme { dar: true; yazi: "Vazgeç"; tiklandi => { Veri.yap("kesit-durdur"); } } }
+        }
+        Rectangle { x: 0; y: parent.height - 3px; height: 3px; width: parent.width * Veri.kesit-oran; background: Tema.vurgu; animate width { duration: Tema.orta; } }
+    }
+
+    if Veri.panel != Panel.yok && !Veri.mini: YanPanel {
+        property <length> giris: 24px;
+        init => { self.giris = 0px; }
+        animate giris { duration: Tema.orta; easing: ease-out; }
+        width: root.panel-en;
+        x: parent.width - self.width + self.giris;
+        y: 0;
+        height: parent.height;
+    }
+    if Veri.kutu != Kutu.yok && !Veri.mini: OrtaKutu { }
+
+    if Veri.birakma-uzerinde: Rectangle {
+        border-width: 3px;
+        border-color: Tema.vurgu;
+        Rectangle {
+            width: birak.preferred-width + 36px; height: 44px; border-radius: Tema.kose; background: Tema.vurgu;
+            birak := Text { text: "Bırak, oynasın"; color: Tema.vurgu-yazi; font-size: 16px; font-weight: 650; }
+        }
+    }
+}

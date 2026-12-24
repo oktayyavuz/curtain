@@ -1,0 +1,161 @@
+// Arayüz ile Rust arasındaki tek köprü.
+
+export enum Panel { yok, liste, altyazi, ayar, bilgi }
+export enum Kutu { yok, kisayol, adres, hata, kesit }
+
+export struct SonKart { anahtar: string, ad: string, alt: string, oran: float, bitti: bool, gorsel: image }
+export struct ListeOge { ad: string, alt: string, oran: float, bitti: bool }
+/// Önde duran video
+export struct Afis { var: bool, etiket: string, ad: string, alt: string, dugme: string, yarim: bool, oran: float, gorsel: image }
+export struct Iz { kimlik: string, ad: string, alt: string, secili: bool }
+export struct Nokta { oran: float, ad: string }
+export struct Satir { ad: string, deger: string }
+
+export global Veri {
+    // ── Sahne ──
+    /// Video sahnesi açık (yoksa ana ekran)
+    in property <bool> izliyor;
+    /// İlk kare gelene kadar siyah
+    in property <bool> ortu;
+    in property <bool> hazirlaniyor;
+    /// Bitti, son karede duruyor
+    in property <bool> sonda;
+    in property <bool> goruntu-yok;
+    in property <image> yazilim-kare;
+    in property <bool> birakma-uzerinde;
+    in property <bool> mini;
+    in property <bool> ustte-var;
+    in property <bool> tam-ekran;
+
+    // ── Oynatma ──
+    in property <string> baslik;
+    in property <string> alt-baslik;
+    in property <bool> duraklatildi;
+    in property <bool> bekliyor;
+    /// 0..1
+    in property <float> oran;
+    in property <float> tampon;
+    in property <bool> sure-var;
+    in property <string> konum-metni: "0.00";
+    in property <string> sure-metni: "0.00";
+    in property <float> ses: 100;
+    in property <bool> sessiz;
+    in property <float> hiz: 1;
+    in property <string> hiz-metni: "1x";
+    /// Tekrar: 0 kapalı, 1 bu video, 2 klasör
+    in property <int> dongu;
+    /// Birden çok video açık
+    in property <bool> liste-var;
+    in property <float> ab-a: -1;
+    in property <float> ab-b: -1;
+    in property <[Nokta]> bolumler;
+    in property <bool> onceki-var;
+    in property <bool> sonraki-var;
+
+    in property <bool> kontroller: true;
+    in-out property <Panel> panel;
+    in-out property <Kutu> kutu;
+
+    // ── Bildirimler ──
+    in property <string> osd;
+    in property <bool> osd-acik;
+    in property <string> devam;
+    in property <bool> devam-acik;
+
+    // ── Önizleme ──
+    in property <image> onizleme;
+    in property <bool> onizleme-var;
+    in property <string> onizleme-zamani;
+    in property <string> onizleme-bolumu;
+
+    // ── Klasör görünümü ──
+    in property <bool> klasor-acik;
+    in property <[SonKart]> klasor;
+    in property <string> klasor-ad;
+    in property <string> klasor-ozet;
+    /// Öne çıkan bölüm
+    in property <int> klasor-sira;
+    /// Klavyeyle gezilen kart; -1: yok
+    in property <int> klasor-secili: -1;
+    in-out property <int> klasor-sutun: 1;
+
+    // ── Kesit ──
+    in property <bool> kesit-var;
+    in property <bool> kesiliyor;
+    in property <float> kesit-oran;
+    in property <string> kesit-aralik;
+    in property <string> kesit-yer;
+
+    // ── Ana ekran ──
+    in property <Afis> afis;
+    in property <bool> son-var;
+
+    // ── Listeler ──
+    in property <[SonKart]> sonlar;
+    in property <[ListeOge]> liste;
+    in property <int> sira;
+    in property <[Iz]> altyazilar;
+    in property <[Iz]> ikinciler;
+    in property <[Iz]> sesler;
+    in property <string> altyazi-gecikme: "0 sn";
+    in property <string> altyazi-boyut: "%100";
+    in property <string> altyazi-yer: "Altta";
+    in property <string> ses-gecikme: "0 sn";
+    in property <[Satir]> bilgi;
+
+    // ── Hata ──
+    in property <string> hata-baslik;
+    in property <string> hata-metin;
+    in property <string> hata-ayrinti;
+    in property <bool> hata-sonraki;
+
+    // ── Ayarlar ──
+    in property <bool> a-hareketsiz;
+    in property <bool> a-tek-pencere: true;
+    in property <bool> a-devam: true;
+    in property <int> a-tek-bitince;
+    in property <int> a-bolum-bitince;
+    in property <bool> a-gecmis: true;
+    in property <bool> a-donanim: true;
+    in property <string> a-dil: "tr";
+    in property <int> a-atlama: 5;
+    in property <bool> a-gece;
+    in property <int> a-renk;
+    in property <bool> a-zemin;
+    in property <bool> a-zorla;
+    in property <bool> kisa-dil;
+
+    /// Adı verilen işi yapar (bkz. uygulama.rs, is_yap)
+    callback yap(string);
+    /// Çubuktan sarma; bitti: fare bırakıldı
+    callback sar(float, bool);
+    callback onizle(float);
+    callback ses-ayarla(float);
+    callback hiz-ayarla(float);
+    callback dongu-ayarla(int);
+    callback listeden(int);
+    /// Öndeki videoyu oynat; true: baştan
+    callback afis-oynat(bool);
+    callback son-ac(string);
+    callback son-sil(string);
+    callback altyazi-sec(string);
+    callback ikinci-sec(string);
+    /// Klasör görünümünden oynat; ikinci: baştan
+    callback klasorden(int, bool);
+    /// Kart ekrana girdi
+    callback klasorde-gorundu(int);
+    callback izlendi-cevir(int);
+    callback ses-sec(string);
+    callback adres-ac(string);
+    callback ayar(string);
+    callback dil-ayarla(string);
+    callback tus(string, bool, bool, bool) -> bool;
+    callback kipirdadi();
+    callback uzerinde(bool);
+    callback tiklandi();
+    callback cift-tiklandi();
+    callback surukle();
+    callback teker(float);
+    /// Ana odak alanı klavyeyi geri alsın
+    in-out property <int> odak-sayaci;
+}

@@ -1,0 +1,67 @@
+// Ana ekran: kaldığın video kendi karesiyle, altında son izlenenler. Hiç video yoksa açma düğmeleri.
+import { Tema } from "tema.slint";
+import { Veri } from "veri.slint";
+import { Dugme, Simge } from "ortak.slint";
+import { Kart, BuyukKare } from "kart.slint";
+
+component Acmalar inherits HorizontalLayout {
+    spacing: 2px;
+    height: 36px;
+    Dugme { dar: true; duz: true; yazi: "Dosya aç"; tiklandi => { Veri.yap("dosya-ac"); } }
+    Dugme { dar: true; duz: true; yazi: "Klasör aç"; tiklandi => { Veri.yap("klasor-ac"); } }
+    Dugme { dar: true; duz: true; yazi: "Adres aç"; tiklandi => { Veri.yap("adres"); } }
+    Rectangle { width: 6px; }
+    Simge { ad: "Kısayollar"; simge: @image-url("simge/klavye.svg"); tiklandi => { Veri.yap("kisayollar"); } }
+    Simge { ad: "Ayarlar"; ipucu-yasla: 2; simge: @image-url("simge/ayar.svg"); tiklandi => { Veri.yap("ayarlar"); } }
+}
+
+export component Ana inherits Rectangle {
+    property <length> kenar: root.width < 800px ? 20px : 28px;
+    property <length> aralik: 16px;
+    property <length> ic: root.width - 2 * root.kenar;
+    background: Tema.zemin;
+    animate background { duration: Tema.orta; }
+
+    if !Veri.son-var: Rectangle {
+        VerticalLayout {
+            alignment: center;
+            spacing: 22px;
+            Text { text: "Bir video ya da klasör bırak"; horizontal-alignment: center; color: Tema.yazi; font-size: 24px; font-weight: 650; }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                Dugme { ana: true; yazi: "Dosya aç"; simge: @image-url("simge/dosya.svg"); tiklandi => { Veri.yap("dosya-ac"); } }
+                Dugme { yazi: "Klasör aç"; simge: @image-url("simge/klasor.svg"); tiklandi => { Veri.yap("klasor-ac"); } }
+                Dugme { duz: true; yazi: "Adres aç"; tiklandi => { Veri.yap("adres"); } }
+            }
+        }
+        HorizontalLayout {
+            x: root.width - self.preferred-width - 12px;
+            y: 12px;
+            width: self.preferred-width;
+            height: 36px;
+            Simge { ipucu-altta: true; ad: "Kısayollar"; simge: @image-url("simge/klavye.svg"); tiklandi => { Veri.yap("kisayollar"); } }
+            Simge { ipucu-altta: true; ipucu-yasla: 2; ad: "Ayarlar"; simge: @image-url("simge/ayar.svg"); tiklandi => { Veri.yap("ayarlar"); } }
+        }
+    }
+
+    property <int> sutun: clamp(round(root.ic / 212px), 3, 6);
+    property <length> kart-en: (root.ic - (root.sutun - 1) * root.aralik) / root.sutun;
+    property <length> serit: Veri.sonlar.length == 0 ? 60px : round((56px + root.kart-en * 9 / 16 + 66px) / 1px) * 1px;
+
+    if Veri.son-var: Rectangle {
+        BuyukKare { y: 0; height: root.height - root.serit; kenar: root.kenar; basik: self.height < 300px; }
+        Text { x: root.kenar; y: root.height - root.serit + 10px; height: 36px; vertical-alignment: center; text: "Son izlenenler"; color: Tema.yazi; font-size: 15px; font-weight: 650; visible: Veri.sonlar.length > 0; }
+        Acmalar { x: root.width - self.preferred-width - root.kenar + 8px; y: root.height - root.serit + 10px; width: self.preferred-width; }
+        for k[i] in Veri.sonlar: Kart {
+            visible: i < root.sutun;
+            x: root.kenar + i * (root.kart-en + root.aralik);
+            y: root.height - root.serit + 56px;
+            height: root.serit - 56px;
+            en: root.kart-en;
+            v: k;
+            ac => { Veri.son-ac(k.anahtar); }
+            sil => { Veri.son-sil(k.anahtar); }
+        }
+    }
+}

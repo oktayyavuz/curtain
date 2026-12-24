@@ -1,0 +1,22 @@
+import "../../yazi/Onest.ttf";
+
+/// Tek vurgu rengi, tek yazı tipi. Zemin öndeki videonun karesinden gelir (bkz. renk.rs), yüzeyler ondan türer.
+export global Tema {
+    in property <color> zemin: #121316;
+    out property <color> yuzey: zemin.mix(#ffffff, 95%);
+    out property <color> yuzey-ust: zemin.mix(#ffffff, 89%);
+    out property <color> yuzey-secili: zemin.mix(#ffffff, 82%);
+    out property <color> cizgi: zemin.mix(#ffffff, 84%);
+    out property <color> yazi: #f5f4f1;
+    out property <color> yazi-soluk: #b4b5b8;
+    out property <color> vurgu: #ffcb2e;
+    out property <color> vurgu-ust: #ffd95f;
+    /// Vurgunun üstündeki yazı
+    out property <color> vurgu-yazi: #1a1505;
+
+    out property <length> kose: 6px;
+    /// Hareketi azalt: geçişler anında olur
+    in property <bool> hareketsiz: false;
+    out property <duration> kisa: hareketsiz ? 0ms : 120ms;
+    out property <duration> orta: hareketsiz ? 0ms : 220ms;
+}

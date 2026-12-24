@@ -1,0 +1,233 @@
+import { Tema } from "tema.slint";
+
+/// Görünür klavye odağı
+export component Odak inherits Rectangle {
+    in property <bool> acik;
+    in property <length> kose: Tema.kose;
+    visible: root.acik;
+    Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: root.kose + 3px;
+        border-width: 2px;
+        border-color: Tema.vurgu;
+    }
+}
+
+/// Simgeli düğme (en az 34 px)
+export component Simge inherits Rectangle {
+    in property <image> simge;
+    in property <string> ad;
+    in property <bool> secili;
+    in property <bool> etkin: true;
+    in property <length> boyut: 36px;
+    in property <length> simge-boyut: 20px;
+    in property <bool> ipucu-altta;
+    /// İpucu pencerenin kenarından taşmasın: 0 ortada, 1 sola yaslı, 2 sağa yaslı
+    in property <int> ipucu-yasla;
+    in property <color> zemin: transparent;
+    in property <color> renk: Tema.yazi;
+    out property <bool> uzerinde <=> dokun.has-hover;
+    callback tiklandi();
+
+    width: root.boyut;
+    height: root.boyut;
+    border-radius: Tema.kose;
+    background: dokun.pressed ? Tema.yuzey-secili : dokun.has-hover ? Tema.yuzey-ust : root.zemin;
+    animate background { duration: Tema.kisa; }
+    opacity: root.etkin ? 1 : 0.35;
+    accessible-role: button;
+    accessible-label: root.ad;
+    accessible-enabled: root.etkin;
+    accessible-action-default => { root.tiklandi(); }
+
+    Image {
+        width: root.simge-boyut;
+        height: root.simge-boyut;
+        source: root.simge;
+        colorize: root.secili ? Tema.vurgu : root.renk;
+    }
+    odak := FocusScope {
+        enabled: root.etkin && root.visible;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.tiklandi();
+                return accept;
+            }
+            reject
+        }
+    }
+    dokun := TouchArea {
+        enabled: root.etkin;
+        mouse-cursor: pointer;
+        clicked => { root.tiklandi(); }
+    }
+    Odak { acik: odak.has-focus; kose: parent.border-radius; }
+    if dokun.has-hover && root.ad != "": Rectangle {
+        x: root.ipucu-yasla == 1 ? 0px : root.ipucu-yasla == 2 ? parent.width - self.width : (parent.width - self.width) / 2;
+        y: root.ipucu-altta ? parent.height + 8px : -self.height - 14px;
+        width: ipucu.preferred-width + 18px;
+        height: 28px;
+        border-radius: Tema.kose;
+        background: Tema.yazi;
+        ipucu := Text { text: root.ad; color: #16171a; font-size: 13px; font-weight: 550; }
+    }
+}
+
+/// Yazılı düğme. ana: vurgulu; duz: zemini yok
+export component Dugme inherits Rectangle {
+    in property <string> yazi;
+    in property <image> simge;
+    in property <bool> ana;
+    in property <bool> duz;
+    in property <bool> dar;
+    callback tiklandi();
+    property <color> on: root.ana ? Tema.vurgu-yazi : Tema.yazi;
+
+    height: root.dar ? 34px : 40px;
+    min-width: self.height;
+    border-radius: Tema.kose;
+    background: root.ana ? (dokun.has-hover ? Tema.vurgu-ust : Tema.vurgu)
+        : root.duz ? (dokun.has-hover ? Tema.yuzey-ust : transparent)
+        : (dokun.has-hover ? Tema.yuzey-secili : Tema.yuzey-ust);
+    animate background { duration: Tema.kisa; }
+    accessible-role: button;
+    accessible-label: root.yazi;
+    accessible-action-default => { root.tiklandi(); }
+    HorizontalLayout {
+        padding-left: root.simge.width > 0 ? 11px : root.dar ? 12px : 16px;
+        padding-right: root.dar ? 12px : 16px;
+        spacing: 7px;
+        alignment: center;
+        if root.simge.width > 0: VerticalLayout {
+            alignment: center;
+            Image { source: root.simge; width: 18px; height: 18px; colorize: root.on; }
+        }
+        Text {
+            text: root.yazi;
+            color: root.on;
+            font-size: 14px;
+            font-weight: root.ana ? 650 : 550;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    odak := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.tiklandi();
+                return accept;
+            }
+            reject
+        }
+    }
+    dokun := TouchArea { mouse-cursor: pointer; clicked => { root.tiklandi(); } }
+    Odak { acik: odak.has-focus; }
+}
+
+/// Açma kapama satırı
+export component Acma inherits Rectangle {
+    in property <string> ad;
+    in property <string> alt;
+    in property <bool> acik;
+    callback degisti();
+    height: root.alt == "" ? 40px : 54px;
+    border-radius: Tema.kose;
+    background: dokun.has-hover ? Tema.yuzey-ust : transparent;
+    accessible-role: switch;
+    accessible-label: root.ad;
+    accessible-checked: root.acik;
+    accessible-action-default => { root.degisti(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.ad; color: Tema.yazi; font-size: 14px; overflow: elide; }
+            if root.alt != "": Text { text: root.alt; color: Tema.yazi-soluk; font-size: 13px; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 34px;
+                height: 20px;
+                border-radius: 10px;
+                background: root.acik ? Tema.vurgu : Tema.cizgi;
+                animate background { duration: Tema.kisa; }
+                Rectangle {
+                    x: root.acik ? 17px : 3px;
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: root.acik ? Tema.vurgu-yazi : Tema.yazi-soluk;
+                    animate x { duration: Tema.kisa; easing: ease-out; }
+                }
+            }
+        }
+    }
+    odak := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.degisti();
+                return accept;
+            }
+            reject
+        }
+    }
+    dokun := TouchArea { mouse-cursor: pointer; clicked => { root.degisti(); } }
+    Odak { acik: odak.has-focus; }
+}
+
+/// Bitişik seçenekler
+export component Secenekler inherits Rectangle {
+    in property <[string]> adlar;
+    in property <int> secili;
+    callback sec(int);
+    height: 36px;
+    border-radius: Tema.kose;
+    background: Tema.yuzey-ust;
+    HorizontalLayout {
+        padding: 2px;
+        spacing: 2px;
+        for ad[i] in root.adlar: Rectangle {
+            horizontal-stretch: 1;
+            min-width: 32px;
+            border-radius: Tema.kose - 2px;
+            background: i == root.secili ? Tema.yazi : dokun.has-hover ? Tema.yuzey-secili : transparent;
+            accessible-role: radio-button;
+            accessible-label: ad;
+            accessible-checked: i == root.secili;
+            accessible-action-default => { root.sec(i); }
+            Text { text: ad; color: i == root.secili ? #16171a : Tema.yazi; font-size: 13px; font-weight: i == root.secili ? 650 : 500; }
+            odak := FocusScope {
+                focus-on-click: false;
+                key-pressed(e) => {
+                    if (e.text == Key.Return || e.text == " ") {
+                        root.sec(i);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            dokun := TouchArea { mouse-cursor: pointer; clicked => { root.sec(i); } }
+            Odak { acik: odak.has-focus; kose: Tema.kose - 2px; }
+        }
+    }
+}
+
+/// Panelde bölüm başlığı; ilki dışında üstünde ince çizgi
+export component BolumBasligi inherits Rectangle {
+    in property <string> text;
+    in property <bool> ilk;
+    height: root.ilk ? 30px : 50px;
+    if !root.ilk: Rectangle { x: 10px; y: 14px; width: parent.width - 20px; height: 1px; background: Tema.cizgi; }
+    Text { x: 10px; y: parent.height - 24px; text: root.text; color: Tema.yazi-soluk; font-size: 13px; font-weight: 600; }
+}

@@ -1,0 +1,75 @@
+// Klasör görünümü: önde kaldığın bölüm, altında bütün bölümler kendi kareleriyle.
+import { ListView } from "std-widgets.slint";
+import { Tema } from "tema.slint";
+import { Veri } from "veri.slint";
+import { Simge } from "ortak.slint";
+import { Kart, BuyukKare } from "kart.slint";
+
+export component Klasor inherits Rectangle {
+    property <bool> basik: root.height < 560px;
+    property <length> kenar: root.width < 800px ? 20px : 28px;
+    property <length> aralik: 16px;
+    property <length> kare-h: root.basik ? 190px : round(clamp(root.height * 0.46, 260px, 560px) / 1px) * 1px;
+    property <length> ic: root.width - 2 * root.kenar;
+    property <int> sutun: max(2, round(root.ic / 212px));
+    // pencere daha boyutlanmadan bütün kartlar kurulmasın
+    property <length> kart-en: max(150px, (root.ic - (root.sutun - 1) * root.aralik) / root.sutun);
+    property <length> satir-h: root.kart-en * 9 / 16 + 68px;
+    property <int> satir-sayisi: ceil(Veri.klasor.length / root.sutun);
+    background: Tema.zemin;
+    animate background { duration: Tema.orta; }
+    init => { Veri.klasor-sutun = root.sutun; }
+    changed sutun => { Veri.klasor-sutun = root.sutun; }
+
+    BuyukKare { y: 0; height: root.kare-h; kenar: root.kenar; basik: root.kare-h < 300px; }
+
+    // ── Klasörün adı ──
+    Rectangle {
+        y: root.kare-h;
+        height: 56px;
+        Simge { x: root.kenar - 8px; ad: "Ana ekran"; ipucu-yasla: 1; simge: @image-url("simge/geri.svg"); tiklandi => { Veri.yap("kapat"); } }
+        HorizontalLayout {
+            x: root.kenar + 34px;
+            width: root.ic - 80px;
+            alignment: start;
+            spacing: 10px;
+            Text { max-width: parent.width * 0.7; text: Veri.klasor-ad; color: Tema.yazi; font-size: 15px; font-weight: 650; vertical-alignment: center; overflow: elide; }
+            Text { text: Veri.klasor-ozet; color: Tema.yazi-soluk; font-size: 14px; vertical-alignment: center; }
+        }
+        Simge { x: root.width - self.width - root.kenar + 8px; ad: "Ayarlar"; ipucu-yasla: 2; simge: @image-url("simge/ayar.svg"); tiklandi => { Veri.yap("ayarlar"); } }
+    }
+
+    // ── Bölümler ──
+    property <int> secili: Veri.klasor-secili;
+    changed secili => { if (root.secili >= 0) { root.goster(root.secili); } }
+    /// Kartın satırı bütünüyle görünecek kadar kaydırır
+    function goster(i: int) {
+        liste.content-y = clamp(liste.content-y, liste.height - (floor(i / root.sutun) + 1) * root.satir-h, -floor(i / root.sutun) * root.satir-h);
+    }
+    // açılışta: boyutlar belli olunca kaldığın bölüme
+    ilk-kaydirma := Timer { interval: 30ms; running: true; triggered => { self.running = false; root.goster(Veri.klasor-sira); } }
+    liste := ListView {
+        x: root.kenar - 6px;
+        y: root.kare-h + 52px;
+        width: root.ic + 6px + min(root.kenar, 20px);
+        height: root.height - self.y;
+        for satir in root.satir-sayisi: Rectangle {
+            height: root.satir-h;
+            for s in min(root.sutun, Veri.klasor.length - satir * root.sutun): Kart {
+                property <int> i: satir * root.sutun + s;
+                x: 6px + s * (root.kart-en + root.aralik);
+                y: 6px;
+                height: parent.height - 6px;
+                en: root.kart-en;
+                v: Veri.klasor[self.i];
+                one-cikan: self.i == Veri.klasor-sira;
+                secili: self.i == Veri.klasor-secili;
+                dugme-simge: self.v.bitti ? @image-url("simge/kapat.svg") : @image-url("simge/tik.svg");
+                dugme-ad: self.v.bitti ? "İzlenmedi say" : "İzlendi say";
+                init => { Veri.klasorde-gorundu(self.i); }
+                ac => { Veri.klasorden(self.i, false); }
+                sil => { Veri.izlendi-cevir(self.i); }
+            }
+        }
+    }
+}
