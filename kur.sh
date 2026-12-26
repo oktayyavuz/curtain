@@ -47,7 +47,9 @@ mv -f "$BIN/.curtain.yeni" "$BIN/curtain"   # açık pencere varken de güncelle
 install -Dm644 paket/curtain.svg "$VERI/icons/hicolor/scalable/apps/$KIMLIK.svg"
 mkdir -p "$VERI/applications"
 # Menü, PATH'te ~/.local/bin olmasa da programı bulsun
-sed "s|^Exec=curtain|Exec=\"$BIN/curtain\"|; s|^TryExec=curtain|TryExec=$BIN/curtain|" \
+# xdg-mime tırnaklı yolu tanımaz; tırnak yalnız yolda boşluk varsa konur.
+EXEC="$BIN/curtain"; case "$EXEC" in *[[:space:]]*) EXEC="\"$EXEC\"" ;; esac
+sed "s|^Exec=curtain|Exec=$EXEC|; s|^TryExec=curtain|TryExec=$BIN/curtain|" \
   "paket/$KIMLIK.desktop" > "$VERI/applications/$KIMLIK.desktop"
 
 yenile() {
